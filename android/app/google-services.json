@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "388089532812",
+    "project_id": "flotte-carburant-c99b2",
+    "storage_bucket": "flotte-carburant-c99b2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:388089532812:android:23ab99eaba32ceedfe46a9",
+        "android_client_info": {
+          "package_name": "com.example.flotte_carburant"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyApUfzKYY02AH5ZwuMRaOjlQebXU4FmilM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
