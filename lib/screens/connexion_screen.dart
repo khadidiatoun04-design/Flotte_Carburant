@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../services/auth_service.dart';
+import 'inscription_screen.dart';
 
 class ConnexionScreen extends StatefulWidget {
   const ConnexionScreen({super.key});
@@ -33,8 +34,10 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
     setState(() => _chargement = true);
 
     try {
-      final utilisateur =
-          await AuthService().connecter(_email.text, _motDePasse.text);
+      final utilisateur = await AuthService().connecter(
+        _email.text,
+        _motDePasse.text,
+      );
       if (!mounted) return;
       _afficher('Bienvenue ${utilisateur.prenom}');
     } on FirebaseAuthException catch (e) {
@@ -102,7 +105,11 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
                     : const Text('Se connecter'),
               ),
               TextButton(
-                onPressed: () => _afficher('Écran d\'inscription à venir'),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const InscriptionScreen()),
+                ),
+                // onPressed: () => _afficher('Écran d\'inscription à venir'),
                 child: const Text('Créer un compte'),
               ),
             ],
