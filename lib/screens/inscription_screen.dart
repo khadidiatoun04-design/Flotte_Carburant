@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../services/auth_service.dart';
+import 'accueil_screen.dart';
 
 class InscriptionScreen extends StatefulWidget {
   const InscriptionScreen({super.key});
@@ -45,7 +46,7 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
     setState(() => _chargement = true);
 
     try {
-      await AuthService().inscrire(
+      final utilisateur = await AuthService().inscrire(
         nom: _nom.text,
         prenom: _prenom.text,
         adresse: _adresse.text,
@@ -54,8 +55,15 @@ class _InscriptionScreenState extends State<InscriptionScreen> {
         motDePasse: _motDePasse.text,
       );
       if (!mounted) return;
-      _afficher('Compte créé avec succès');
-      Navigator.pop(context);
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (_) => AccueilScreen(utilisateur: utilisateur),
+        ),
+        (route) => false,
+      );
+      // _afficher('Compte créé avec succès');
+      // Navigator.pop(context);
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
       _afficher(switch (e.code) {

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/auth_service.dart';
 import 'inscription_screen.dart';
+import 'accueil_screen.dart';
 
 class ConnexionScreen extends StatefulWidget {
   const ConnexionScreen({super.key});
@@ -39,7 +40,13 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
         _motDePasse.text,
       );
       if (!mounted) return;
-      _afficher('Bienvenue ${utilisateur.prenom}');
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => AccueilScreen(utilisateur: utilisateur),
+        ),
+      );
+      // _afficher('Bienvenue ${utilisateur.prenom}');
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
       _afficher(switch (e.code) {

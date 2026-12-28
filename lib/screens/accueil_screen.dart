@@ -1,0 +1,54 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../models/utilisateur.dart';
+import '../services/auth_service.dart';
+import 'connexion_screen.dart';
+
+class AccueilScreen extends StatelessWidget {
+  final Utilisateur utilisateur;
+
+  const AccueilScreen({super.key, required this.utilisateur});
+
+  Future<void> _deconnecter(BuildContext context) async {
+    await AuthService().deconnecter();
+    if (!context.mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const ConnexionScreen()),
+      (route) => false,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final gestionnaire = utilisateur.role == Role.gestionnaire;
+    final menus = gestionnaire
+        ? ['Stations', 'Véhicules', 'Conducteurs', 'Bons', 'Tableau de bord']
+        : ['Scanner un ticket', 'Mes bons'];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Bonjour ${utilisateur.prenom}'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Déconnexion',
+            onPressed: () => _deconnecter(context),
+          ),
+        ],
+      ),
+      body: ListView(
+        children: [
+          for (final menu in menus)
+            ListTile(
+              title: Text(menu),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('$menu : à venir')),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

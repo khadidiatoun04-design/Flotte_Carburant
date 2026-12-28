@@ -1,3 +1,4 @@
+import 'package:flotte_carburant/screens/demarrage_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 // import 'database/database_helper.dart';
@@ -14,7 +15,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const MaterialApp(
-      home: ConnexionScreen(),
+      home: DemarrageScreen(),
     );
   }
 }
