@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/utilisateur.dart';
 import '../services/auth_service.dart';
 import 'connexion_screen.dart';
+import 'station_screen.dart';
 
 class AccueilScreen extends StatelessWidget {
   final Utilisateur utilisateur;
@@ -43,9 +44,20 @@ class AccueilScreen extends StatelessWidget {
             ListTile(
               title: Text(menu),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('$menu : à venir')),
-              ),
+              onTap: () {
+                if (menu == 'Stations') {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const StationsScreen()),
+                  );
+                } else {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text('$menu : à venir')));
+                }
+              },
+              // onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+              //   SnackBar(content: Text('$menu : à venir')),
+              // ),
             ),
         ],
       ),
