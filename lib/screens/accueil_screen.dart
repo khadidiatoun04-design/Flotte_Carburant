@@ -5,6 +5,7 @@ import '../services/auth_service.dart';
 import 'connexion_screen.dart';
 import 'station_screen.dart';
 import 'vehicule_screen.dart';
+import 'conducteur_screen.dart';
 
 class AccueilScreen extends StatelessWidget {
   final Utilisateur utilisateur;
@@ -49,6 +50,7 @@ class AccueilScreen extends StatelessWidget {
                 final Widget? ecran = switch (menu) {
                   'Stations' => const StationsScreen(),
                   'Véhicules' => const VehiculesScreen(),
+                  'Conducteurs' => const ConducteursScreen(),
                   _ => null,
                 };
                 if (ecran != null) {
