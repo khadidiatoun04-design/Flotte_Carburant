@@ -6,6 +6,7 @@ import 'connexion_screen.dart';
 import 'station_screen.dart';
 import 'vehicule_screen.dart';
 import 'conducteur_screen.dart';
+import 'scan_screen.dart';
 
 class AccueilScreen extends StatelessWidget {
   final Utilisateur utilisateur;
@@ -26,7 +27,14 @@ class AccueilScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final gestionnaire = utilisateur.role == Role.gestionnaire;
     final menus = gestionnaire
-        ? ['Stations', 'Véhicules', 'Conducteurs', 'Bons', 'Tableau de bord']
+        ? [
+            'Scanner un ticket',
+            'Stations',
+            'Véhicules',
+            'Conducteurs',
+            'Bons',
+            'Tableau de bord',
+          ]
         : ['Scanner un ticket', 'Mes bons'];
 
     return Scaffold(
@@ -51,6 +59,7 @@ class AccueilScreen extends StatelessWidget {
                   'Stations' => const StationsScreen(),
                   'Véhicules' => const VehiculesScreen(),
                   'Conducteurs' => const ConducteursScreen(),
+                  'Scanner un ticket' => const ScanScreen(),
                   _ => null,
                 };
                 if (ecran != null) {

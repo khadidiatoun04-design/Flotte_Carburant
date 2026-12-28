@@ -1,0 +1,296 @@
+import 'dart:io';
+
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+import '../database/bon_carburant_dao.dart';
+import '../database/conducteur_dao.dart';
+import '../database/station_dao.dart';
+import '../database/vehicule_dao.dart';
+import '../models/bon_carburant.dart';
+import '../models/conducteur.dart';
+import '../models/station.dart';
+import '../models/vehicule.dart';
+import '../services/ticket_parser.dart';
+
+class BonFormScreen extends StatefulWidget {
+  const BonFormScreen({
+    super.key,
+    required this.donnees,
+    required this.cheminImage,
+  });
+
+  final DonneesTicket donnees;
+  final String cheminImage;
+
+  @override
+  State<BonFormScreen> createState() => _BonFormScreenState();
+}
+
+class _BonFormScreenState extends State<BonFormScreen> {
+  final _cle = GlobalKey<FormState>();
+  final _dao = BonCarburantDao();
+  final _formatDate = DateFormat('dd/MM/yyyy HH:mm');
+
+  final _numero = TextEditingController();
+  final _date = TextEditingController();
+  final _carburant = TextEditingController();
+  final _km = TextEditingController();
+  final _litres = TextEditingController();
+  final _prix = TextEditingController();
+  final _montant = TextEditingController();
+
+  List<Station> _stations = [];
+  List<Vehicule> _vehicules = [];
+  List<Conducteur> _conducteurs = [];
+  int? _stationId, _vehiculeId, _conducteurId;
+  bool _chargement = true;
+  bool _enregistrement = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final d = widget.donnees;
+    _numero.text = d.numeroBon ?? '';
+    _date.text = d.dateHeure == null ? '' : _formatDate.format(d.dateHeure!);
+    _carburant.text = d.carburant ?? '';
+    _km.text = d.kilometrage?.toString() ?? '';
+    _litres.text = _texte(d.litres);
+    _prix.text = _texte(d.prixUnitaire);
+    _montant.text = _texte(d.montant);
+    _charger();
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_numero, _date, _carburant, _km, _litres, _prix, _montant]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  String _texte(double? n) => n == null
+      ? ''
+      : (n == n.roundToDouble() ? n.round().toString() : n.toString());
+
+  double? _nombre(String s) =>
+      double.tryParse(s.replaceAll(' ', '').replaceAll(',', '.'));
+
+  // "Station Oasis Thiès" et "STATION OASIS THIES" deviennent identiques
+  String _simplifier(String s) => s
+      .toLowerCase()
+      .replaceAll(RegExp('[éèê]'), 'e')
+      .replaceAll(RegExp('[^a-z0-9]'), '');
+
+  Future<void> _charger() async {
+    final stations = await StationDao().lister(activesSeulement: true);
+    final vehicules = await VehiculeDao().lister();
+    final conducteurs = await ConducteurDao().lister();
+    if (!mounted) return;
+
+    final d = widget.donnees;
+    setState(() {
+      _stations = stations;
+      _vehicules = vehicules;
+      _conducteurs = conducteurs;
+
+      // Présélection à partir du ticket
+      for (final s in stations) {
+        if (_simplifier(s.nom) == _simplifier(d.station ?? '')) {
+          _stationId = s.id;
+        }
+      }
+      for (final v in vehicules) {
+        if (_simplifier(v.immatriculation) == _simplifier(d.plaque ?? '')) {
+          _vehiculeId = v.id;
+        }
+      }
+      for (final c in conducteurs) {
+        if (_simplifier('${c.prenom} ${c.nom}') ==
+            _simplifier(d.conducteur ?? '')) {
+          _conducteurId = c.id;
+        }
+      }
+      _chargement = false;
+    });
+  }
+
+  void _message(String texte) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(texte)));
+  }
+
+  Future<void> _enregistrer() async {
+    if (!_cle.currentState!.validate()) return;
+
+    final DateTime date;
+    try {
+      date = _formatDate.parseStrict(_date.text.trim());
+    } on FormatException {
+      _message('Date invalide (jj/mm/aaaa hh:mm)');
+      return;
+    }
+
+    final litres = _nombre(_litres.text)!;
+    final prix = _nombre(_prix.text)!;
+    final montant = _nombre(_montant.text)!;
+    final km = _nombre(_km.text)!.round();
+    final vehicule = _vehicules.firstWhere((v) => v.id == _vehiculeId);
+
+    // Contrôles de cohérence
+    if ((montant - litres * prix).abs() > 5) {
+      _message('Montant incohérent : litres × prix = '
+          '${(litres * prix).round()} FCFA');
+      return;
+    }
+    if (litres > vehicule.capaciteReservoir) {
+      _message('Litres supérieurs au réservoir '
+          '(${vehicule.capaciteReservoir} L)');
+      return;
+    }
+    if (km <= vehicule.kilometrage) {
+      _message('Le kilométrage doit dépasser ${vehicule.kilometrage} km');
+      return;
+    }
+
+    setState(() => _enregistrement = true);
+    try {
+      final dossier = await getApplicationDocumentsDirectory();
+      final destination = p.join(
+        dossier.path,
+        'ticket_${DateTime.now().millisecondsSinceEpoch}'
+        '${p.extension(widget.cheminImage)}',
+      );
+
+      final bon = BonCarburant(
+        numeroBon: _numero.text.trim().toUpperCase(),
+        dateHeure: date,
+        vehiculeId: _vehiculeId,
+        conducteurId: _conducteurId,
+        stationId: _stationId,
+        typeCarburant: _carburant.text.trim(),
+        litres: litres,
+        prixUnitaire: prix,
+        montant: montant,
+        kilometrage: km,
+        statut: StatutBonCarburant.enAttenteValidation,
+        cheminImage: destination,
+        statutSync: BonCarburantDao.enAttente,
+      );
+
+      if (await _dao.existeDeja(bon)) {
+        if (mounted) _message('Ce bon est déjà enregistré');
+        return;
+      }
+
+      // Image et données enregistrées ensemble
+      final image = await File(widget.cheminImage).copy(destination);
+      try {
+        await _dao.ajouter(bon);
+      } catch (e) {
+        await image.delete();
+        rethrow;
+      }
+
+      if (!mounted) return;
+      _message('Bon enregistré, en attente de validation');
+      Navigator.pop(context, true);
+    } catch (e) {
+      debugPrint('Erreur enregistrement : $e');
+      if (mounted) _message('Enregistrement impossible');
+    } finally {
+      if (mounted) setState(() => _enregistrement = false);
+    }
+  }
+
+  Widget _champ(TextEditingController c, String label, {bool chiffre = false}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextFormField(
+        controller: c,
+        keyboardType: chiffre ? TextInputType.number : TextInputType.text,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
+        validator: (v) {
+          if (v == null || v.trim().isEmpty) return 'Champ obligatoire';
+          if (chiffre && (_nombre(v) ?? 0) <= 0) return 'Nombre invalide';
+          return null;
+        },
+      ),
+    );
+  }
+
+  Widget _liste(String label, int? valeur, Map<int, String> choix,
+      ValueChanged<int?> onChanged) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: DropdownButtonFormField<int>(
+        initialValue: valeur,
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
+        items: [
+          for (final e in choix.entries)
+            DropdownMenuItem(value: e.key, child: Text(e.value)),
+        ],
+        onChanged: onChanged,
+        validator: (v) => v == null ? 'Choisissez une valeur' : null,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Vérifier le bon')),
+      body: _chargement
+          ? const Center(child: CircularProgressIndicator())
+          : Form(
+              key: _cle,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    Image.file(File(widget.cheminImage), height: 180),
+                    const SizedBox(height: 16),
+                    _champ(_numero, 'Numéro du bon'),
+                    _champ(_date, 'Date (jj/mm/aaaa hh:mm)'),
+                    _liste('Station', _stationId,
+                        {for (final s in _stations) s.id!: s.nom},
+                        (v) => _stationId = v),
+                    _liste('Véhicule', _vehiculeId,
+                        {for (final v in _vehicules) v.id!: v.immatriculation},
+                        (v) => _vehiculeId = v),
+                    _liste(
+                        'Conducteur',
+                        _conducteurId,
+                        {
+                          for (final c in _conducteurs)
+                            c.id!: '${c.prenom} ${c.nom}'
+                        },
+                        (v) => _conducteurId = v),
+                    _champ(_carburant, 'Carburant'),
+                    _champ(_km, 'Kilométrage', chiffre: true),
+                    _champ(_litres, 'Litres', chiffre: true),
+                    _champ(_prix, 'Prix unitaire (FCFA)', chiffre: true),
+                    _champ(_montant, 'Montant (FCFA)', chiffre: true),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: _enregistrement ? null : _enregistrer,
+                        child: const Text('Enregistrer'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+}

@@ -1,0 +1,120 @@
+import 'dart:io';
+
+import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../services/ocr_service.dart';
+import '../services/ticket_parser.dart';
+import 'bon_form_screen.dart';
+
+class ScanScreen extends StatefulWidget {
+  const ScanScreen({super.key});
+
+  @override
+  State<ScanScreen> createState() => _ScanScreenState();
+}
+
+class _ScanScreenState extends State<ScanScreen> {
+  final _picker = ImagePicker();
+  File? _image;
+  String _texte = '';
+  DonneesTicket? _donnees;
+  bool _enCours = false;
+
+  Future<void> _choisir(ImageSource source) async {
+    try {
+      final fichier = await _picker.pickImage(source: source);
+      if (fichier == null || !mounted) return; // annulé
+      setState(() {
+        _image = File(fichier.path);
+        _texte = '';
+        _enCours = true;
+        _donnees = null;
+      });
+
+      final texte = await OcrService().lireTexte(fichier.path);
+      if (!mounted) return;
+      final donnees = TicketParser().analyser(texte);
+      setState(() {
+        _texte = donnees.toString();
+        _donnees = donnees;
+      });
+    } catch (e) {
+      debugPrint('Erreur scan : $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Impossible de lire le ticket')),
+      );
+    } finally {
+      if (mounted) setState(() => _enCours = false);
+    }
+  }
+
+  Future<void> _verifier() async {
+    final enregistre = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            BonFormScreen(donnees: _donnees!, cheminImage: _image!.path),
+      ),
+    );
+    if (enregistre == true && mounted) {
+      setState(() {
+        _image = null;
+        _donnees = null;
+        _texte = '';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Scanner un ticket')),
+      body: Column(
+        children: [
+          Expanded(
+            child: _image == null
+                ? const Center(child: Text('Aucune image'))
+                : InteractiveViewer(child: Image.file(_image!)),
+          ),
+          if (_enCours) const LinearProgressIndicator(),
+          if (_texte.isNotEmpty)
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(12),
+                child: SelectableText(_texte),
+              ),
+            ),
+          if (_donnees != null)
+            FilledButton(
+              onPressed: _verifier,
+              child: const Text('Vérifier et enregistrer'),
+            ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _choisir(ImageSource.camera),
+                    icon: const Icon(Icons.photo_camera),
+                    label: const Text('Caméra'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _choisir(ImageSource.gallery),
+                    icon: const Icon(Icons.photo),
+                    label: const Text('Galerie'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
