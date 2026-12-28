@@ -20,10 +20,12 @@ class BonFormScreen extends StatefulWidget {
     super.key,
     required this.donnees,
     required this.cheminImage,
+    this.bon,
   });
 
   final DonneesTicket donnees;
   final String cheminImage;
+  final BonCarburant? bon;
 
   @override
   State<BonFormScreen> createState() => _BonFormScreenState();
@@ -65,7 +67,15 @@ class _BonFormScreenState extends State<BonFormScreen> {
 
   @override
   void dispose() {
-    for (final c in [_numero, _date, _carburant, _km, _litres, _prix, _montant]) {
+    for (final c in [
+      _numero,
+      _date,
+      _carburant,
+      _km,
+      _litres,
+      _prix,
+      _montant,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -85,7 +95,9 @@ class _BonFormScreenState extends State<BonFormScreen> {
       .replaceAll(RegExp('[^a-z0-9]'), '');
 
   Future<void> _charger() async {
-    final stations = await StationDao().lister(activesSeulement: true);
+    final stations = (await StationDao().lister())
+        .where((s) => s.actif || s.id == widget.bon?.stationId)
+        .toList();
     final vehicules = await VehiculeDao().lister();
     final conducteurs = await ConducteurDao().lister();
     if (!mounted) return;
@@ -113,13 +125,17 @@ class _BonFormScreenState extends State<BonFormScreen> {
           _conducteurId = c.id;
         }
       }
+      if (widget.bon != null) {
+        _stationId = widget.bon!.stationId;
+        _vehiculeId = widget.bon!.vehiculeId;
+        _conducteurId = widget.bon!.conducteurId;
+      }
       _chargement = false;
     });
   }
 
   void _message(String texte) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(texte)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texte)));
   }
 
   Future<void> _enregistrer() async {
@@ -141,13 +157,17 @@ class _BonFormScreenState extends State<BonFormScreen> {
 
     // Contrôles de cohérence
     if ((montant - litres * prix).abs() > 5) {
-      _message('Montant incohérent : litres × prix = '
-          '${(litres * prix).round()} FCFA');
+      _message(
+        'Montant incohérent : litres × prix = '
+        '${(litres * prix).round()} FCFA',
+      );
       return;
     }
     if (litres > vehicule.capaciteReservoir) {
-      _message('Litres supérieurs au réservoir '
-          '(${vehicule.capaciteReservoir} L)');
+      _message(
+        'Litres supérieurs au réservoir '
+        '(${vehicule.capaciteReservoir} L)',
+      );
       return;
     }
     if (km <= vehicule.kilometrage) {
@@ -157,14 +177,19 @@ class _BonFormScreenState extends State<BonFormScreen> {
 
     setState(() => _enregistrement = true);
     try {
-      final dossier = await getApplicationDocumentsDirectory();
-      final destination = p.join(
-        dossier.path,
-        'ticket_${DateTime.now().millisecondsSinceEpoch}'
-        '${p.extension(widget.cheminImage)}',
-      );
+      final nouveau = widget.bon == null;
+      var destination = widget.cheminImage;
+      if (nouveau) {
+        final dossier = await getApplicationDocumentsDirectory();
+        destination = p.join(
+          dossier.path,
+          'ticket_${DateTime.now().millisecondsSinceEpoch}'
+          '${p.extension(widget.cheminImage)}',
+        );
+      }
 
       final bon = BonCarburant(
+        id: widget.bon?.id,
         numeroBon: _numero.text.trim().toUpperCase(),
         dateHeure: date,
         vehiculeId: _vehiculeId,
@@ -185,17 +210,23 @@ class _BonFormScreenState extends State<BonFormScreen> {
         return;
       }
 
-      // Image et données enregistrées ensemble
-      final image = await File(widget.cheminImage).copy(destination);
-      try {
-        await _dao.ajouter(bon);
-      } catch (e) {
-        await image.delete();
-        rethrow;
+      if (nouveau) {
+        // Image et données enregistrées ensemble
+        final image = await File(widget.cheminImage).copy(destination);
+        try {
+          await _dao.ajouter(bon);
+        } catch (e) {
+          await image.delete();
+          rethrow;
+        }
+      } else {
+        await _dao.modifier(bon);
       }
 
       if (!mounted) return;
-      _message('Bon enregistré, en attente de validation');
+      _message(
+        nouveau ? 'Bon enregistré, en attente de validation' : 'Bon modifié',
+      );
       Navigator.pop(context, true);
     } catch (e) {
       debugPrint('Erreur enregistrement : $e');
@@ -224,8 +255,12 @@ class _BonFormScreenState extends State<BonFormScreen> {
     );
   }
 
-  Widget _liste(String label, int? valeur, Map<int, String> choix,
-      ValueChanged<int?> onChanged) {
+  Widget _liste(
+    String label,
+    int? valeur,
+    Map<int, String> choix,
+    ValueChanged<int?> onChanged,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: DropdownButtonFormField<int>(
@@ -248,7 +283,9 @@ class _BonFormScreenState extends State<BonFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Vérifier le bon')),
+      appBar: AppBar(
+        title: Text(widget.bon == null ? 'Vérifier le bon' : 'Modifier le bon'),
+      ),
       body: _chargement
           ? const Center(child: CircularProgressIndicator())
           : Form(
@@ -261,20 +298,16 @@ class _BonFormScreenState extends State<BonFormScreen> {
                     const SizedBox(height: 16),
                     _champ(_numero, 'Numéro du bon'),
                     _champ(_date, 'Date (jj/mm/aaaa hh:mm)'),
-                    _liste('Station', _stationId,
-                        {for (final s in _stations) s.id!: s.nom},
-                        (v) => _stationId = v),
-                    _liste('Véhicule', _vehiculeId,
-                        {for (final v in _vehicules) v.id!: v.immatriculation},
-                        (v) => _vehiculeId = v),
-                    _liste(
-                        'Conducteur',
-                        _conducteurId,
-                        {
-                          for (final c in _conducteurs)
-                            c.id!: '${c.prenom} ${c.nom}'
-                        },
-                        (v) => _conducteurId = v),
+                    _liste('Station', _stationId, {
+                      for (final s in _stations) s.id!: s.nom,
+                    }, (v) => _stationId = v),
+                    _liste('Véhicule', _vehiculeId, {
+                      for (final v in _vehicules) v.id!: v.immatriculation,
+                    }, (v) => _vehiculeId = v),
+                    _liste('Conducteur', _conducteurId, {
+                      for (final c in _conducteurs)
+                        c.id!: '${c.prenom} ${c.nom}',
+                    }, (v) => _conducteurId = v),
                     _champ(_carburant, 'Carburant'),
                     _champ(_km, 'Kilométrage', chiffre: true),
                     _champ(_litres, 'Litres', chiffre: true),

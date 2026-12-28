@@ -10,17 +10,21 @@ class BonCarburantDao {
     final db = await DatabaseHelper.db;
     return db.insert(_table, bon.toMap());
   }
+
   //ANTI-DOUBLON
   Future<bool> existeDeja(BonCarburant bon) async {
     final db = await DatabaseHelper.db;
     final lignes = await db.query(
       _table,
-      where: 'numero_bon = ? OR (vehicule_id = ? AND date_heure = ? AND montant = ? )',
+      where:
+          '(numero_bon = ? OR (vehicule_id = ? AND date_heure = ? '
+          'AND montant = ?)) AND id != ?',
       whereArgs: [
         bon.numeroBon,
         bon.vehiculeId,
         bon.dateHeure.toIso8601String(),
         bon.montant,
+        bon.id ?? -1,
       ],
       limit: 1,
     );

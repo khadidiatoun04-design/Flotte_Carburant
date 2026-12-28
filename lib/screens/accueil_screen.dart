@@ -7,6 +7,7 @@ import 'station_screen.dart';
 import 'vehicule_screen.dart';
 import 'conducteur_screen.dart';
 import 'scan_screen.dart';
+import 'bons_sreen.dart';
 
 class AccueilScreen extends StatelessWidget {
   final Utilisateur utilisateur;
@@ -60,6 +61,7 @@ class AccueilScreen extends StatelessWidget {
                   'Véhicules' => const VehiculesScreen(),
                   'Conducteurs' => const ConducteursScreen(),
                   'Scanner un ticket' => const ScanScreen(),
+                  'Bons' || 'Mes bons' => const BonsScreen(),
                   _ => null,
                 };
                 if (ecran != null) {
