@@ -4,6 +4,7 @@ import '../models/utilisateur.dart';
 import '../services/auth_service.dart';
 import 'connexion_screen.dart';
 import 'station_screen.dart';
+import 'vehicule_screen.dart';
 
 class AccueilScreen extends StatelessWidget {
   final Utilisateur utilisateur;
@@ -45,10 +46,15 @@ class AccueilScreen extends StatelessWidget {
               title: Text(menu),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
-                if (menu == 'Stations') {
+                final Widget? ecran = switch (menu) {
+                  'Stations' => const StationsScreen(),
+                  'Véhicules' => const VehiculesScreen(),
+                  _ => null,
+                };
+                if (ecran != null) {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const StationsScreen()),
+                    MaterialPageRoute(builder: (_) => ecran),
                   );
                 } else {
                   ScaffoldMessenger.of(context)
