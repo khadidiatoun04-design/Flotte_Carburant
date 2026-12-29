@@ -14,8 +14,33 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: DemarrageScreen(),
+    final base = ThemeData(
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: const Color(0xFF0B4F5C),
+        primary: const Color(0xFF0B4F5C),
+        secondary: const Color(0xFFE86F24),
+        primaryContainer: const Color(0xFFD7EAEE),
+      ),
+      scaffoldBackgroundColor: const Color(0xFFF4F7F8),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+    );
+
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: base.copyWith(
+        appBarTheme: base.appBarTheme.copyWith(
+          backgroundColor: Colors.white,
+          foregroundColor: const Color(0xFF0D252C),
+        ),
+      ),
+      home: const DemarrageScreen(),
     );
   }
 }

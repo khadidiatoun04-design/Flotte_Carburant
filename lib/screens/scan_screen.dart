@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../services/ocr_service.dart';
 import '../services/ticket_parser.dart';
 import 'bon_form_screen.dart';
+import '../services/sync_service.dart';
 
 class ScanScreen extends StatefulWidget {
   const ScanScreen({super.key});
@@ -20,6 +21,12 @@ class _ScanScreenState extends State<ScanScreen> {
   String _texte = '';
   DonneesTicket? _donnees;
   bool _enCours = false;
+  
+  @override
+  void initState() {
+    super.initState();
+    SyncService().synchroniser();
+  }
 
   Future<void> _choisir(ImageSource source) async {
     try {

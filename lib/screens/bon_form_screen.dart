@@ -14,6 +14,8 @@ import '../models/conducteur.dart';
 import '../models/station.dart';
 import '../models/vehicule.dart';
 import '../services/ticket_parser.dart';
+import '../models/utilisateur.dart';
+import '../services/auth_service.dart';
 
 class BonFormScreen extends StatefulWidget {
   const BonFormScreen({
@@ -99,7 +101,15 @@ class _BonFormScreenState extends State<BonFormScreen> {
         .where((s) => s.actif || s.id == widget.bon?.stationId)
         .toList();
     final vehicules = await VehiculeDao().lister();
-    final conducteurs = await ConducteurDao().lister();
+    final profil = await AuthService().profilConnecte();
+    final estConducteur = profil?.role == Role.conducteur;
+    var conducteurs = await ConducteurDao().lister();
+    if (estConducteur) {
+      // Il ne voit que sa propre fiche
+      conducteurs = conducteurs
+          .where((c) => c.email.toLowerCase() == profil!.email.toLowerCase())
+          .toList();
+    }
     if (!mounted) return;
 
     final d = widget.donnees;
@@ -129,6 +139,9 @@ class _BonFormScreenState extends State<BonFormScreen> {
         _stationId = widget.bon!.stationId;
         _vehiculeId = widget.bon!.vehiculeId;
         _conducteurId = widget.bon!.conducteurId;
+      }
+      if (estConducteur && conducteurs.isNotEmpty) {
+        _conducteurId = conducteurs.first.id;
       }
       _chargement = false;
     });

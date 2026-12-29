@@ -1,5 +1,6 @@
 import 'database_helper.dart';
 import '../models/vehicule.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class VehiculeDao {
   static const _table = 'vehicules';
@@ -37,7 +38,17 @@ class VehiculeDao {
   //DELETE
   Future<int> supprimer(Vehicule vehicule) async {
     final db = await DatabaseHelper.db;
-    return db.delete(_table, where: 'id = ?', whereArgs: [vehicule.id]);
+    final n = await db.delete(
+      _table,
+      where: 'id = ?',
+      whereArgs: [vehicule.id],
+    );
+    FirebaseFirestore.instance
+        .collection(_table)
+        .doc('${vehicule.id}')
+        .delete()
+        .ignore();
+    return n;
   }
 
   Future<int> majKilometrage(int id, int km) async {

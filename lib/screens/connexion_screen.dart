@@ -17,6 +17,7 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
   final _email = TextEditingController();
   final _motDePasse = TextEditingController();
   bool _chargement = false;
+  bool _masque = true;
 
   @override
   void dispose() {
@@ -66,61 +67,126 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    const petrole = Color(0xFF0B4F5C);
+    final bordure = OutlineInputBorder(borderRadius: BorderRadius.circular(12));
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Connexion')),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Icon(Icons.local_gas_station, size: 80),
-              const SizedBox(height: 24),
-              TextFormField(
-                controller: _email,
-                keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
-                  labelText: 'E-mail',
-                  border: OutlineInputBorder(),
+        child: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              color: petrole,
+              padding: const EdgeInsets.fromLTRB(24, 64, 24, 32),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CircleAvatar(
+                    radius: 28,
+                    backgroundColor: Color(0xFFE86F24),
+                    child: Icon(
+                      Icons.local_gas_station,
+                      color: Colors.white,
+                      size: 30,
+                    ),
+                  ),
+                  SizedBox(height: 20),
+                  Text(
+                    'Flotte Carburant',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'Pilotez vos véhicules et vos bons de carburant.',
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Card(
+                elevation: 0,
+                color: Colors.white,
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Connexion',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 20),
+                        TextFormField(
+                          controller: _email,
+                          keyboardType: TextInputType.emailAddress,
+                          decoration: InputDecoration(
+                            labelText: 'Adresse e-mail',
+                            prefixIcon: const Icon(Icons.mail_outline),
+                            border: bordure,
+                          ),
+                          validator: (v) => v == null || !v.contains('@')
+                              ? 'Saisissez un e-mail valide'
+                              : null,
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: _motDePasse,
+                          obscureText: _masque,
+                          decoration: InputDecoration(
+                            labelText: 'Mot de passe',
+                            prefixIcon: const Icon(Icons.lock_outline),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _masque
+                                    ? Icons.visibility
+                                    : Icons.visibility_off,
+                              ),
+                              onPressed: () =>
+                                  setState(() => _masque = !_masque),
+                            ),
+                            border: bordure,
+                          ),
+                          validator: (v) => v == null || v.isEmpty
+                              ? 'Saisissez votre mot de passe'
+                              : null,
+                        ),
+                        const SizedBox(height: 24),
+                        FilledButton(
+                          onPressed: _chargement ? null : _connecter,
+                          child: _chargement
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text('Se connecter'),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const InscriptionScreen(),
+                            ),
+                          ),
+                          child: const Text('Créer un compte'),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                validator: (v) => v == null || !v.contains('@')
-                    ? 'Saisissez un e-mail valide'
-                    : null,
               ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _motDePasse,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Mot de passe',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (v) => v == null || v.isEmpty
-                    ? 'Saisissez votre mot de passe'
-                    : null,
-              ),
-              const SizedBox(height: 24),
-              FilledButton(
-                onPressed: _chargement ? null : _connecter,
-                child: _chargement
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Se connecter'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const InscriptionScreen()),
-                ),
-                // onPressed: () => _afficher('Écran d\'inscription à venir'),
-                child: const Text('Créer un compte'),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

@@ -8,12 +8,19 @@ import '../database/vehicule_dao.dart';
 import '../models/bon_carburant.dart';
 import '../services/ticket_parser.dart';
 import 'bon_form_screen.dart';
+import '../services/sync_service.dart';
 
 String libelleStatut(StatutBonCarburant s) => switch (s) {
   StatutBonCarburant.cree => 'Créé',
   StatutBonCarburant.enAttenteValidation => 'En attente',
   StatutBonCarburant.valide => 'Validé',
   StatutBonCarburant.rejete => 'Rejeté',
+};
+Color couleurStatut(StatutBonCarburant s) => switch (s) {
+  StatutBonCarburant.cree => Colors.blueGrey,
+  StatutBonCarburant.enAttenteValidation => const Color(0xFFE86F24),
+  StatutBonCarburant.valide => Colors.green,
+  StatutBonCarburant.rejete => Colors.red,
 };
 
 class BonDetailScreen extends StatelessWidget {
@@ -58,6 +65,7 @@ class BonDetailScreen extends StatelessWidget {
     if (oui != true) return;
 
     await BonCarburantDao().supprimer(bon.id!);
+    SyncService().supprimer(bon);
     final image = File(bon.cheminImage);
     if (await image.exists()) await image.delete();
     if (context.mounted) Navigator.pop(context);

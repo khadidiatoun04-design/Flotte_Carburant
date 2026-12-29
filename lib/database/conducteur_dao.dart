@@ -1,5 +1,6 @@
 import 'database_helper.dart';
 import '../models/conducteur.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class ConducteurDao {
   static const _table = 'conducteurs';
@@ -35,8 +36,10 @@ class ConducteurDao {
   }
 
   //DELETE
-  Future<int> supprimer(Conducteur conducteur) async {
+    Future<int> supprimer(Conducteur conducteur) async {
     final db = await DatabaseHelper.db;
-    return db.delete(_table, where: 'id = ?', whereArgs: [conducteur.id]);
+    final n = await db.delete(_table, where: 'id = ?', whereArgs: [conducteur.id]);
+    FirebaseFirestore.instance.collection(_table).doc('${conducteur.id}').delete().ignore();
+    return n;
   }
 }
