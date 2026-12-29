@@ -76,7 +76,16 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
           children: [
             Container(
               width: double.infinity,
-              color: petrole,
+              decoration: BoxDecoration(
+                image: DecorationImage(
+                  image: const AssetImage('assets/images/station.jpeg'),
+                  fit: BoxFit.cover,
+                  colorFilter: ColorFilter.mode(
+                    petrole.withValues(alpha: 0.75),
+                    BlendMode.srcOver,
+                  ),
+                ),
+              ),
               padding: const EdgeInsets.fromLTRB(24, 64, 24, 32),
               child: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

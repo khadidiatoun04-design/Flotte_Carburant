@@ -30,6 +30,18 @@ class MyApp extends StatelessWidget {
           ),
         ),
       ),
+      listTileTheme: ListTileThemeData(
+        tileColor: Colors.white,
+        iconColor: const Color(0xFF0B4F5C),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: Color(0xFFD9E2E5)),
+        ),
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: Color(0xFFE86F24),
+        foregroundColor: Colors.white,
+      ),
     );
 
     return MaterialApp(

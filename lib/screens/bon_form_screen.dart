@@ -153,6 +153,10 @@ class _BonFormScreenState extends State<BonFormScreen> {
 
   Future<void> _enregistrer() async {
     if (!_cle.currentState!.validate()) return;
+    if (_carburant.text.trim().isEmpty) {
+      _message('Choisissez le carburant');
+      return;
+    }
 
     final DateTime date;
     try {
@@ -257,7 +261,7 @@ class _BonFormScreenState extends State<BonFormScreen> {
         keyboardType: chiffre ? TextInputType.number : TextInputType.text,
         decoration: InputDecoration(
           labelText: label,
-          border: const OutlineInputBorder(),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         ),
         validator: (v) {
           if (v == null || v.trim().isEmpty) return 'Champ obligatoire';
@@ -281,7 +285,7 @@ class _BonFormScreenState extends State<BonFormScreen> {
         isExpanded: true,
         decoration: InputDecoration(
           labelText: label,
-          border: const OutlineInputBorder(),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         ),
         items: [
           for (final e in choix.entries)
@@ -293,8 +297,27 @@ class _BonFormScreenState extends State<BonFormScreen> {
     );
   }
 
+  Widget _section(String titre, List<Widget> enfants) => Card(
+    elevation: 0,
+    color: Colors.white,
+    margin: const EdgeInsets.only(bottom: 12),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(titre, style: const TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 16),
+          ...enfants,
+        ],
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
+    final carburant = _carburant.text.toUpperCase();
+
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.bon == null ? 'Vérifier le bon' : 'Modifier le bon'),
@@ -307,30 +330,76 @@ class _BonFormScreenState extends State<BonFormScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    Image.file(File(widget.cheminImage), height: 180),
-                    const SizedBox(height: 16),
-                    _champ(_numero, 'Numéro du bon'),
-                    _champ(_date, 'Date (jj/mm/aaaa hh:mm)'),
-                    _liste('Station', _stationId, {
-                      for (final s in _stations) s.id!: s.nom,
-                    }, (v) => _stationId = v),
-                    _liste('Véhicule', _vehiculeId, {
-                      for (final v in _vehicules) v.id!: v.immatriculation,
-                    }, (v) => _vehiculeId = v),
-                    _liste('Conducteur', _conducteurId, {
-                      for (final c in _conducteurs)
-                        c.id!: '${c.prenom} ${c.nom}',
-                    }, (v) => _conducteurId = v),
-                    _champ(_carburant, 'Carburant'),
-                    _champ(_km, 'Kilométrage', chiffre: true),
-                    _champ(_litres, 'Litres', chiffre: true),
-                    _champ(_prix, 'Prix unitaire (FCFA)', chiffre: true),
-                    _champ(_montant, 'Montant (FCFA)', chiffre: true),
+                    _section('Photo du reçu', [
+                      Image.file(
+                        File(widget.cheminImage),
+                        height: 180,
+                        errorBuilder: (_, _, _) =>
+                            const Text('Photo indisponible'),
+                      ),
+                    ]),
+                    _section('Détails du bon', [
+                      _champ(_numero, 'Numéro du bon'),
+                      _champ(_date, 'Date (jj/mm/aaaa hh:mm)'),
+                      _liste('Véhicule', _vehiculeId, {
+                        for (final v in _vehicules)
+                          v.id!: '${v.immatriculation} - ${v.marqueModele}',
+                      }, (v) => _vehiculeId = v),
+                      _liste('Conducteur', _conducteurId, {
+                        for (final c in _conducteurs)
+                          c.id!: '${c.prenom} ${c.nom}',
+                      }, (v) => _conducteurId = v),
+                      _liste('Station-service', _stationId, {
+                        for (final s in _stations) s.id!: s.nom,
+                      }, (v) => _stationId = v),
+                      SegmentedButton<String>(
+                        emptySelectionAllowed: true,
+                        segments: const [
+                          ButtonSegment(value: 'GASOIL', label: Text('Gasoil')),
+                          ButtonSegment(
+                            value: 'SUPER SANS PLOMB',
+                            label: Text('Super'),
+                          ),
+                        ],
+                        selected: {
+                          if (carburant.contains('GASOIL')) 'GASOIL',
+                          if (carburant.contains('SUPER')) 'SUPER SANS PLOMB',
+                        },
+                        onSelectionChanged: (s) => setState(
+                          () => _carburant.text = s.isEmpty ? '' : s.first,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _champ(_km, 'Kilométrage (km)', chiffre: true),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _champ(_litres, 'Litres', chiffre: true),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _champ(_prix, 'Prix/L', chiffre: true),
+                          ),
+                        ],
+                      ),
+                      _champ(_montant, 'Montant TTC (FCFA)', chiffre: true),
+                      AnimatedBuilder(
+                        animation: Listenable.merge([_litres, _prix]),
+                        builder: (context, _) => Text(
+                          'Litres × prix = '
+                          '${((_nombre(_litres.text) ?? 0) * (_nombre(_prix.text) ?? 0)).round()} FCFA',
+                        ),
+                      ),
+                    ]),
                     SizedBox(
                       width: double.infinity,
-                      child: FilledButton(
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFFE86F24),
+                        ),
                         onPressed: _enregistrement ? null : _enregistrer,
-                        child: const Text('Enregistrer'),
+                        icon: const Icon(Icons.check),
+                        label: const Text('Enregistrer le bon de carburant'),
                       ),
                     ),
                   ],

@@ -21,7 +21,7 @@ class _ScanScreenState extends State<ScanScreen> {
   String _texte = '';
   DonneesTicket? _donnees;
   bool _enCours = false;
-  
+
   @override
   void initState() {
     super.initState();
@@ -74,52 +74,109 @@ class _ScanScreenState extends State<ScanScreen> {
     }
   }
 
+  Widget _carte(Widget enfant) => Card(
+    elevation: 0,
+    color: Colors.white,
+    child: Padding(padding: const EdgeInsets.all(16), child: enfant),
+  );
+
   @override
   Widget build(BuildContext context) {
+    const orange = Color(0xFFE86F24);
+
     return Scaffold(
       appBar: AppBar(title: const Text('Scanner un ticket')),
-      body: Column(
+      body: ListView(
+        padding: const EdgeInsets.all(16),
         children: [
-          Expanded(
-            child: _image == null
-                ? const Center(child: Text('Aucune image'))
-                : InteractiveViewer(child: Image.file(_image!)),
+          const Text(
+            'Ajoutez la photo du reçu puis vérifiez les informations.',
           ),
-          if (_enCours) const LinearProgressIndicator(),
-          if (_texte.isNotEmpty)
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(12),
-                child: SelectableText(_texte),
-              ),
-            ),
-          if (_donnees != null)
-            FilledButton(
-              onPressed: _verifier,
-              child: const Text('Vérifier et enregistrer'),
-            ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
+          const SizedBox(height: 12),
+          _carte(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _choisir(ImageSource.camera),
-                    icon: const Icon(Icons.photo_camera),
-                    label: const Text('Caméra'),
-                  ),
+                const Text(
+                  'Photo du reçu',
+                  style: TextStyle(fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _choisir(ImageSource.gallery),
-                    icon: const Icon(Icons.photo),
-                    label: const Text('Galerie'),
+                const SizedBox(height: 12),
+                Container(
+                  height: 260,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF4F7F8),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFF0B4F5C)),
                   ),
+                  child: _image == null
+                      ? InkWell(
+                          onTap: () => _choisir(ImageSource.camera),
+                          child: const Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              CircleAvatar(
+                                radius: 28,
+                                backgroundColor: Color(0xFFFDECE1),
+                                child: Icon(Icons.photo_camera, color: orange),
+                              ),
+                              SizedBox(height: 12),
+                              Text('Prendre en photo ou importer'),
+                            ],
+                          ),
+                        )
+                      : InteractiveViewer(child: Image.file(_image!)),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _enCours
+                            ? null
+                            : () => _choisir(ImageSource.camera),
+                        icon: const Icon(Icons.photo_camera),
+                        label: const Text('Caméra'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _enCours
+                            ? null
+                            : () => _choisir(ImageSource.gallery),
+                        icon: const Icon(Icons.photo),
+                        label: const Text('Galerie'),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
+          if (_enCours) const LinearProgressIndicator(),
+          if (_donnees != null) ...[
+            _carte(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Informations lues',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(_texte),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: orange),
+              onPressed: _verifier,
+              icon: const Icon(Icons.check),
+              label: const Text('Vérifier et enregistrer'),
+            ),
+          ],
         ],
       ),
     );
