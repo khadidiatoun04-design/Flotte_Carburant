@@ -55,7 +55,7 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
         'invalid-email' => 'E-mail invalide',
         'network-request-failed' => 'Pas de connexion Internet',
         'too-many-requests' => 'Trop d\'essais, réessayez plus tard',
-        _ => 'Connexion impossible (${e.code})',
+        _ => 'Connexion impossible : ${e.message}',
       });
     } catch (e) {
       if (!mounted) return;
